@@ -240,6 +240,51 @@ a{color:inherit}
   margin-top:8px;border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;
   font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
 }
+.sky{
+  position:relative;margin:16px auto 0;max-width:340px;padding:14px 12px 12px;border-radius:16px;overflow:hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,214,60,.10), transparent 60%),
+    radial-gradient(90% 80% at 20% 100%, rgba(31,107,79,.35), transparent 60%),
+    linear-gradient(180deg,#08221a 0%,#04150f 100%);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 14px 28px rgba(3,16,12,.25);
+}
+.sky::before{
+  content:'';position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(1px 1px at 12% 30%, #fff8dc, transparent),
+    radial-gradient(1px 1px at 68% 22%, #fff8dc, transparent),
+    radial-gradient(1.4px 1.4px at 42% 68%, #fff8dc, transparent),
+    radial-gradient(1px 1px at 86% 74%, #fff8dc, transparent),
+    radial-gradient(1.2px 1.2px at 24% 84%, #fff8dc, transparent),
+    radial-gradient(1px 1px at 55% 12%, #fff8dc, transparent);
+}
+.sky-title{position:relative;text-align:center;font-weight:800;font-size:13px;color:#f6efd9;letter-spacing:.3px;margin-bottom:6px}
+.sky-stars{position:relative;height:150px}
+.sky-star{
+  position:absolute;transform:translate(-50%,-50%);border:0;padding:0;background:none;cursor:pointer;
+  width:var(--sz,14px);height:var(--sz,14px);display:grid;place-items:center;border-radius:50%;
+  filter:drop-shadow(0 0 6px rgba(255,214,120,.75));
+  animation:starTwinkle var(--dur,3.6s) ease-in-out infinite;
+}
+.sky-star::before{
+  content:'';width:100%;height:100%;
+  background:radial-gradient(circle, #fffdf0 0%, #ffe9a8 45%, rgba(255,214,120,0) 72%);
+  border-radius:50%;
+}
+.sky-star i{position:absolute;width:150%;height:150%;pointer-events:none;
+  background:
+    linear-gradient(to right, transparent 46%, rgba(255,246,210,.85) 50%, transparent 54%),
+    linear-gradient(to bottom, transparent 46%, rgba(255,246,210,.85) 50%, transparent 54%);
+  opacity:.85}
+.sky-star.new{animation:starBorn .9s cubic-bezier(.2,1.4,.4,1) both, starTwinkle 3.6s ease-in-out 1s infinite}
+@keyframes starTwinkle{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(.94)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+@keyframes starBorn{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}60%{opacity:1;transform:translate(-50%,-50%) scale(1.35)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.sky-note{position:relative;text-align:center;font-size:11px;color:rgba(246,239,217,.7);margin-top:4px}
+.sky-card{display:none;position:relative;margin-top:10px;padding:10px 12px;border-radius:12px;text-align:center;
+  background:rgba(255,253,246,.96);border:1px solid rgba(217,154,31,.4)}
+.sky-card.show{display:block;animation:msgIn .45s cubic-bezier(.2,1.2,.35,1) both}
+.sky-card p{font-family:'Amiri',serif;font-weight:700;font-size:clamp(15px,4vw,18px);line-height:1.85;color:var(--ink);white-space:pre-line}
+.sky-close{margin-top:6px;border:0;background:none;color:var(--ink2);font:inherit;font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ny-line span{color:var(--gold)}
 
 /* ================= letter card ================= */
@@ -370,9 +415,14 @@ footer{position:relative;z-index:5;display:flex;flex-direction:column;align-item
             <textarea class="wish-input" id="wishInput" rows="2" maxlength="240" placeholder="أمنيتي للسنة الجديدة…"></textarea>
             <button class="wish-save" type="submit">احفظي أمنيتك</button>
           </form>
-          <div class="wish-saved" id="wishSaved">
-            <p class="wish-text" id="wishText"></p>
-            <button class="wish-edit" id="wishEdit" type="button">تعديل الأمنية</button>
+        </div>
+        <div class="sky">
+          <p class="sky-title">سماء الأمنيات</p>
+          <div class="sky-stars" id="skyStars"></div>
+          <p class="sky-note" id="skyNote">اضغطي على أي نجمة تشوفي أمنيتها</p>
+          <div class="sky-card" id="skyCard">
+            <p id="skyCardText"></p>
+            <button class="sky-close" id="skyClose" type="button">إغلاق</button>
           </div>
         </div>
       </div>
@@ -596,41 +646,61 @@ const LOVE = {
     var love = document.getElementById('love');
     if (love) love.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
   });
-  /* ---- wish for the new year: saved on this device only ---- */
+  /* ---- wishes for the new year: each wish becomes a star, saved on this device only ---- */
   (function(){
-    var KEY = 'ny_wish_2027';
+    var KEY = 'ny_wishes_2027';
     var block = document.getElementById('wishBlock');
     var form = document.getElementById('wishForm');
     var input = document.getElementById('wishInput');
-    var saved = document.getElementById('wishSaved');
-    var text = document.getElementById('wishText');
-    var edit = document.getElementById('wishEdit');
-    if (!block || !form) return;
-    function read(){ try { return (localStorage.getItem(KEY) || '').trim(); } catch (e) { return ''; } }
-    function show(w, openForm){
-      block.classList.add('show');
-      if (w && !openForm) {
-        text.textContent = w;
-        saved.classList.add('show');
-        form.style.display = 'none';
-      } else {
-        input.value = w || '';
-        form.style.display = '';
-        saved.classList.remove('show');
-        if (openForm) setTimeout(function(){ input.focus(); }, 120);
-      }
+    var skyStars = document.getElementById('skyStars');
+    var card = document.getElementById('skyCard');
+    var cardText = document.getElementById('skyCardText');
+    var note = document.getElementById('skyNote');
+    if (!block || !form || !skyStars) return;
+    var POS = [[16,26],[34,14],[52,30],[70,18],[86,34],[24,58],[44,48],[62,62],[80,54],[12,78],[38,80],[58,86],[76,76],[90,66],[50,8],[6,46]];
+    function load(){
+      try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.filter(function(x){ return typeof x === 'string' && x.trim(); }) : []; }
+      catch (e) { return []; }
     }
-    var existing = read();
-    if (existing) show(existing, false);
+    function save(list){ try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+    function render(list, newest){
+      skyStars.innerHTML = '';
+      if (!list.length) { note.textContent = 'لسه مفيش أمنيات — اكتبي أول أمنية فوق وتنوّر نجمة هنا'; return; }
+      note.textContent = 'اضغطي على أي نجمة تشوفي أمنيتها';
+      list.forEach(function(w, i){
+        var p = POS[i % POS.length];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sky-star' + (newest === i ? ' new' : '');
+        b.style.left = p[0] + '%';
+        b.style.top = p[1] + '%';
+        b.style.setProperty('--sz', (10 + ((i * 7) % 12)) + 'px');
+        b.style.setProperty('--dur', (3 + ((i * 5) % 9) / 4).toFixed(2) + 's');
+        b.setAttribute('aria-label', 'أمنية ' + (i + 1));
+        b.innerHTML = '<i></i>';
+        b.addEventListener('click', function(){
+          cardText.textContent = w;
+          card.classList.add('show');
+        });
+        skyStars.appendChild(b);
+      });
+    }
+    var list = load();
+    if (list.length) block.classList.add('show');
+    render(list, -1);
     form.addEventListener('submit', function(e){
       e.preventDefault();
       var v = input.value.trim();
       if (!v) { input.focus(); return; }
-      try { localStorage.setItem(KEY, v); } catch (err) {}
-      show(v, false);
+      list.push(v);
+      save(list);
+      block.classList.add('show');
+      render(list, list.length - 1);
+      input.value = '';
+      card.classList.remove('show');
     });
-    if (edit) edit.addEventListener('click', function(){ show(read(), true); });
-    window.__wishOpen = function(){ show(read(), true); };
+    var close = document.getElementById('skyClose');
+    if (close) close.addEventListener('click', function(){ card.classList.remove('show'); });
   })();
 
   window.__celebrate = celebrate;
