@@ -851,29 +851,37 @@ const LOVE = {
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs .tab'));
   if (!tabs.length) return;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function pick(id){ tabs.forEach(function(t){ t.classList.toggle('on', t.getAttribute('href') === '#' + id); }); }
-  tabs.forEach(function(t){
-    t.addEventListener('click', function(e){
-      var id = t.getAttribute('href').slice(1);
-      var target = document.getElementById(id);
-      if (!target) return;
+  var items = tabs.map(function(t){
+    return {tab: t, id: t.getAttribute('href').slice(1), el: document.getElementById(t.getAttribute('href').slice(1))};
+  }).filter(function(o){ return o.el; });
+  if (!items.length) return;
+  var lock = 0;
+  function pick(id){ items.forEach(function(o){ o.tab.classList.toggle('on', o.id === id); }); }
+  function sync(){
+    if (Date.now() < lock) return;
+    var y = window.pageYOffset + 150, best = items[0];
+    items.forEach(function(o){
+      var top = o.el.getBoundingClientRect().top + window.pageYOffset;
+      if (top <= y && top >= (best.el.getBoundingClientRect().top + window.pageYOffset)) best = o;
+    });
+    pick(best.id);
+  }
+  items.forEach(function(o){
+    o.tab.addEventListener('click', function(e){
       e.preventDefault();
-      pick(id);
-      target.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
-      if (history.replaceState) history.replaceState(null, '', '#' + id);
+      pick(o.id);
+      lock = Date.now() + 1100;
+      o.el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+      if (history.replaceState) history.replaceState(null, '', '#' + o.id);
     });
   });
-  var ids = tabs.map(function(t){ return t.getAttribute('href').slice(1); });
-  var marks = ids.map(function(id){ return document.getElementById(id); }).filter(Boolean);
-  if ('IntersectionObserver' in window) {
-    var seen = {};
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){ seen[en.target.id] = en.isIntersecting; });
-      for (var i = marks.length - 1; i >= 0; i--) { if (seen[marks[i].id]) { pick(marks[i].id); break; } }
-    }, {rootMargin: '-15% 0px -55% 0px', threshold: 0});
-    marks.forEach(function(m){ io.observe(m); });
+  window.addEventListener('scroll', sync, {passive:true});
+  window.addEventListener('resize', sync);
+  if (location.hash) {
+    var start = items.filter(function(o){ return '#' + o.id === location.hash; })[0];
+    if (start) pick(start.id);
   }
-  if (location.hash && document.getElementById(location.hash.slice(1))) pick(location.hash.slice(1));
+  sync();
 })();
 
 /* ---- tap anywhere on the page: gentle flash of the lit tree ---- */
