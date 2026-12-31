@@ -759,7 +759,7 @@ footer{position:relative;z-index:5;display:flex;flex-direction:column;align-item
   </section>
 
   <footer>
-    <button class="replay" id="replay" type="button"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 5V2.4c0-.45-.54-.67-.85-.35L7.1 6.1c-.2.2-.2.52 0 .72l4.05 4.05c.31.31.85.09.85-.36V8a4 4 0 1 1-4 4H6a6 6 0 1 0 6-7z" fill="currentColor"/></svg><span>المشهد تاني</span></button>
+    <button class="replay" id="replay" type="button">المشهد تاني من الأول</button>
     <div class="credit">Made by Dr\Islam Al-Zuhairi</div>
   </footer>
 </div>
@@ -856,7 +856,13 @@ const LOVE = {
   }).filter(function(o){ return o.el; });
   if (!items.length) return;
   var lock = 0;
-  function pick(id){ items.forEach(function(o){ o.tab.classList.toggle('on', o.id === id); }); }
+  function pick(id){
+    items.forEach(function(o){
+      var on = o.id === id;
+      o.tab.classList.toggle('on', on);
+      if (on) o.tab.setAttribute('aria-current', 'true'); else o.tab.removeAttribute('aria-current');
+    });
+  }
   function sync(){
     if (Date.now() < lock) return;
     var y = window.pageYOffset + 150, best = items[0];
