@@ -101,6 +101,8 @@ a{color:inherit}
 }
 .tab.on{background:var(--green);color:#fff}
 .tab:focus-visible{outline:3px solid rgba(217,154,31,.9);outline-offset:2px}
+.tab:active{transform:translateY(1px)}
+#top,#love,#newyear{scroll-margin-top:14px}
 
 .sheet{
   position:relative;overflow:hidden;background:var(--paper);
@@ -114,12 +116,12 @@ a{color:inherit}
 .sheet > *{position:relative}
 
 .stamp{
-  position:absolute;top:24px;inset-inline-end:18px;z-index:2;
+  position:absolute;top:24px;inset-inline-end:16px;z-index:2;max-width:calc(100% - 32px);
   border:2px solid var(--red);color:var(--red);font-size:11px;font-weight:800;
   padding:2px 9px;transform:rotate(-7deg);background:rgba(251,246,230,.6);
   animation:stampIn .6s ease-out both;
 }
-@keyframes stampIn{from{opacity:0;transform:rotate(-7deg) scale(2.2)}to{opacity:1;transform:rotate(-7deg) scale(1)}}
+@keyframes stampIn{from{opacity:0;transform:rotate(-9deg) scale(1.28)}60%{opacity:1}to{opacity:1;transform:rotate(-7deg) scale(1)}}
 
 .hero{text-align:center;padding-top:34px}
 .kicker{margin:16px 0 4px;font-size:12px;font-weight:700;color:var(--ink2)}
@@ -757,7 +759,7 @@ footer{position:relative;z-index:5;display:flex;flex-direction:column;align-item
   </section>
 
   <footer>
-    <button class="replay" id="replay" type="button">↻ المشهد تاني</button>
+    <button class="replay" id="replay" type="button"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M12 5V2.4c0-.45-.54-.67-.85-.35L7.1 6.1c-.2.2-.2.52 0 .72l4.05 4.05c.31.31.85.09.85-.36V8a4 4 0 1 1-4 4H6a6 6 0 1 0 6-7z" fill="currentColor"/></svg><span>المشهد تاني</span></button>
     <div class="credit">Made by Dr\Islam Al-Zuhairi</div>
   </footer>
 </div>
@@ -842,6 +844,36 @@ const LOVE = {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce || location.search.indexOf('skipintro') >= 0) finishNow();
   update();
+})();
+
+/* ---- tabs: smooth scroll to the section + keep the selected tab in sync ---- */
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs .tab'));
+  if (!tabs.length) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pick(id){ tabs.forEach(function(t){ t.classList.toggle('on', t.getAttribute('href') === '#' + id); }); }
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(e){
+      var id = t.getAttribute('href').slice(1);
+      var target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      pick(id);
+      target.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+    });
+  });
+  var ids = tabs.map(function(t){ return t.getAttribute('href').slice(1); });
+  var marks = ids.map(function(id){ return document.getElementById(id); }).filter(Boolean);
+  if ('IntersectionObserver' in window) {
+    var seen = {};
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ seen[en.target.id] = en.isIntersecting; });
+      for (var i = marks.length - 1; i >= 0; i--) { if (seen[marks[i].id]) { pick(marks[i].id); break; } }
+    }, {rootMargin: '-15% 0px -55% 0px', threshold: 0});
+    marks.forEach(function(m){ io.observe(m); });
+  }
+  if (location.hash && document.getElementById(location.hash.slice(1))) pick(location.hash.slice(1));
 })();
 
 /* ---- tap anywhere on the page: gentle flash of the lit tree ---- */
